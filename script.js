@@ -84,7 +84,9 @@ let backgroundTransitioning = false;
 // PREVENT DOUBLE INPUT FROM TOUCH + MOUSE
 let lastPointerActionTime = 0;
 
-// MOBILE FINGER DRAG
+// MOBILE MOVEMENT CONTROLS
+let mobileLeftPressed = false;
+let mobileRightPressed = false;
 let draggingCatcher = false;
 
 
@@ -669,6 +671,29 @@ function drawPauseButton() {
 }
 
 
+/* MOBILE ARROW CONTROLS */
+function drawMobileControls() {
+  // Left arrow
+  fill(255, 245, 250, 210);
+  stroke("#d93670");
+  strokeWeight(2);
+  circle(55, 365, 48);
+
+  // Right arrow
+  circle(345, 365, 48);
+
+  noStroke();
+  fill("#d93670");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(25);
+  textAlign(CENTER, CENTER);
+
+  text("◀", 55, 365);
+  text("▶", 345, 365);
+}
+
+
 /* MAIN GAME */
 function playGame() {
   updateGameTimer();
@@ -770,6 +795,7 @@ function playGame() {
 
   drawGameTimer();
   drawPauseButton();
+  drawMobileControls();
 
   if (lives <= 0) {
     gameOverReason = "lives";
@@ -847,6 +873,8 @@ function pauseGame() {
     return;
   }
 
+  mobileLeftPressed = false;
+  mobileRightPressed = false;
   draggingCatcher = false;
 
   pauseStartTime = millis();
@@ -898,12 +926,11 @@ function drawComboBonus() {
 
 /* PLAYER MOVEMENT */
 function moveCatcher() {
-  // Desktop keyboard movement only.
-  if (keyIsDown(LEFT_ARROW)) {
+  if (keyIsDown(LEFT_ARROW) || mobileLeftPressed) {
     catcher.x -= catcher.speed;
   }
 
-  if (keyIsDown(RIGHT_ARROW)) {
+  if (keyIsDown(RIGHT_ARROW) || mobileRightPressed) {
     catcher.x += catcher.speed;
   }
 
@@ -1253,8 +1280,38 @@ function handlePointerPress(pointerX, pointerY) {
 
 /* DESKTOP MOUSE INPUT */
 function mousePressed() {
+  if (gameState === "playing") {
+    // Left arrow
+    if (
+      mouseX > 25 &&
+      mouseX < 85 &&
+      mouseY > 335 &&
+      mouseY < 395
+    ) {
+      mobileLeftPressed = true;
+      return false;
+    }
+
+    // Right arrow
+    if (
+      mouseX > 315 &&
+      mouseX < 375 &&
+      mouseY > 335 &&
+      mouseY < 395
+    ) {
+      mobileRightPressed = true;
+      return false;
+    }
+  }
+
   handlePointerPress(mouseX, mouseY);
   return false;
+}
+
+
+function mouseReleased() {
+  mobileLeftPressed = false;
+  mobileRightPressed = false;
 }
 
 
@@ -1265,7 +1322,7 @@ function touchStarted() {
     let y = touchY;
 
     if (gameState === "playing") {
-      // Keep the pause button working.
+      // Pause button
       if (
         x > 320 &&
         x < 392 &&
@@ -1276,7 +1333,33 @@ function touchStarted() {
         return false;
       }
 
-      // Start dragging the character from anywhere on the game screen.
+      // Left arrow
+      if (
+        x > 25 &&
+        x < 85 &&
+        y > 335 &&
+        y < 395
+      ) {
+        mobileLeftPressed = true;
+        mobileRightPressed = false;
+        draggingCatcher = false;
+        return false;
+      }
+
+      // Right arrow
+      if (
+        x > 315 &&
+        x < 375 &&
+        y > 335 &&
+        y < 395
+      ) {
+        mobileRightPressed = true;
+        mobileLeftPressed = false;
+        draggingCatcher = false;
+        return false;
+      }
+
+      // Drag the character
       draggingCatcher = true;
 
       catcher.x = constrain(
@@ -1309,8 +1392,10 @@ function touchMoved() {
 }
 
 
-/* RELEASE MOBILE FINGER */
+/* RELEASE MOBILE CONTROLS */
 function touchEnded() {
+  mobileLeftPressed = false;
+  mobileRightPressed = false;
   draggingCatcher = false;
 
   return false;
@@ -1329,6 +1414,8 @@ function startGame() {
 
   comboStreak = 0;
 
+  mobileLeftPressed = false;
+  mobileRightPressed = false;
   draggingCatcher = false;
 
   remainingTime = gameTimeLimit;
