@@ -17,6 +17,10 @@ let bookBonusAnimationX = 0;
 let bookBonusAnimationY = 0;
 let bookBonusMessage = "";
 
+// BOOK DROP LIMITS
+let booksDroppedThisRound = 0;
+let maximumBookDrops = 4;
+
 let characterImages = [];
 
 let characterNames = [
@@ -654,8 +658,8 @@ function drawInstructionsScreen() {
   textFont("Quicksand");
   textStyle(NORMAL);
   textSize(12);
-  text("Books appear once in a while, so keep", 55, 277);
-  text("your eyes open for a surprise bonus!", 55, 294);
+  text("At least 2 books can appear each round!", 55, 277);
+  text("Catch them for extra bonus points!", 55, 294);
 
   textAlign(CENTER, CENTER);
   fill("#e85d8c");
@@ -749,6 +753,11 @@ function drawPreparationScreen() {
   if (elapsed >= preparationDuration) {
     remainingTime = gameTimeLimit;
     timerLastUpdate = millis();
+
+    // Start the book timer when actual gameplay begins.
+    // The first book will appear 5 seconds into the round.
+    nextBookDropTime = millis() + 5000;
+
     gameState = "playing";
   }
 }
@@ -1083,6 +1092,11 @@ function resumeGame() {
   animationStartTime += pausedDuration;
   comboBonusStartTime += pausedDuration;
   bookBonusAnimationStartTime += pausedDuration;
+
+  // Preserve the remaining time until the next book drop.
+  if (nextBookDropTime > 0) {
+    nextBookDropTime += pausedDuration;
+  }
 
   timerLastUpdate = millis();
 
@@ -1522,10 +1536,15 @@ function startGame() {
   plusOne = false;
   minusOne = false;
   comboBonus = false;
+
   bookBonus = null;
   bookBonusAnimation = false;
   bookBonusMessage = "";
-  nextBookDropTime = millis() + random(8000, 14000);
+
+  // Reset the book system for every new round.
+  booksDroppedThisRound = 0;
+  maximumBookDrops = 4;
+  nextBookDropTime = 0;
 
   comboStreak = 0;
 
@@ -1568,20 +1587,24 @@ function restartGame() {
 
 /* BOOK COVER BONUS DROP */
 function updateBookBonus() {
-  // Create a new book after the waiting period.
+
+  // Create a book when its scheduled drop time arrives.
   if (bookBonus === null) {
+
+    // Stop creating books after the round's drop limit.
+    if (booksDroppedThisRound >= maximumBookDrops) {
+      return;
+    }
+
     if (millis() >= nextBookDropTime) {
       let coverIndex = floor(random(bookCoverImages.length));
 
       bookBonus = {
         x: random(38, width - 38),
         y: -55,
-        w: 54,
-        h: 66,
-
-        // Slower falling speed makes the book easier to catch.
-        speed: random(1.2, 1.8),
-
+        w: 58,
+        h: 72,
+        speed: random(1.8, 2.4),
         image: bookCoverImages[coverIndex],
 
         title: [
@@ -1591,15 +1614,18 @@ function updateBookBonus() {
           "I Am an Olympian"
         ][coverIndex]
       };
-    }
 
-    return;
+      booksDroppedThisRound++;
+
+    } else {
+      return;
+    }
   }
 
   // Move the book downward.
   bookBonus.y += bookBonus.speed;
 
-  // Display the book without distorting its proportions.
+  // Draw the book cover while preserving its proportions.
   if (
     bookBonus.image &&
     bookBonus.image.width > 0 &&
@@ -1614,6 +1640,7 @@ function updateBookBonus() {
     );
 
   } else {
+    // Visible fallback if the cover image has not loaded.
     fill("#f7c9dc");
     stroke("#d93670");
     strokeWeight(2);
@@ -1630,7 +1657,7 @@ function updateBookBonus() {
     fill("#754b5c");
     textFont("Fredoka");
     textStyle(BOLD);
-    textSize(8);
+    textSize(10);
     text("BOOK", bookBonus.x, bookBonus.y);
   }
 
@@ -1653,8 +1680,13 @@ function updateBookBonus() {
 
     bookBonus = null;
 
-    // Schedule the next book.
-    nextBookDropTime = millis() + random(12000, 18000);
+    // Schedule the second book sooner.
+    // After two books have spawned, use the regular interval.
+    if (booksDroppedThisRound < 2) {
+      nextBookDropTime = millis() + 8000;
+    } else {
+      nextBookDropTime = millis() + random(14000, 18000);
+    }
 
     return;
   }
@@ -1664,7 +1696,12 @@ function updateBookBonus() {
   if (bookBonus.y - bookBonus.h / 2 > height) {
     bookBonus = null;
 
-    nextBookDropTime = millis() + random(8000, 14000);
+    // Schedule the second book sooner.
+    if (booksDroppedThisRound < 2) {
+      nextBookDropTime = millis() + 8000;
+    } else {
+      nextBookDropTime = millis() + random(12000, 16000);
+    }
   }
 }
 
