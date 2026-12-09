@@ -1,4 +1,3 @@
-
 /* VARIABLES */
 let backgroundImg;
 let dayBackgroundImg;
