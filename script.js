@@ -1568,6 +1568,7 @@ function restartGame() {
 
 /* BOOK COVER BONUS DROP */
 function updateBookBonus() {
+  // Create a new book after the waiting period.
   if (bookBonus === null) {
     if (millis() >= nextBookDropTime) {
       let coverIndex = floor(random(bookCoverImages.length));
@@ -1577,8 +1578,12 @@ function updateBookBonus() {
         y: -55,
         w: 54,
         h: 66,
-        speed: random(2.5, 3.5),
+
+        // Slower falling speed makes the book easier to catch.
+        speed: random(1.2, 1.8),
+
         image: bookCoverImages[coverIndex],
+
         title: [
           "Black, Brown and Beautiful",
           "Glow Up",
@@ -1587,23 +1592,32 @@ function updateBookBonus() {
         ][coverIndex]
       };
     }
+
     return;
   }
 
+  // Move the book downward.
   bookBonus.y += bookBonus.speed;
 
-  if (bookBonus.image) {
-    image(
+  // Display the book without distorting its proportions.
+  if (
+    bookBonus.image &&
+    bookBonus.image.width > 0 &&
+    bookBonus.image.height > 0
+  ) {
+    drawFittedImage(
       bookBonus.image,
       bookBonus.x,
       bookBonus.y,
       bookBonus.w,
       bookBonus.h
     );
+
   } else {
     fill("#f7c9dc");
     stroke("#d93670");
     strokeWeight(2);
+
     rect(
       bookBonus.x - bookBonus.w / 2,
       bookBonus.y - bookBonus.h / 2,
@@ -1611,6 +1625,7 @@ function updateBookBonus() {
       bookBonus.h,
       5
     );
+
     noStroke();
     fill("#754b5c");
     textFont("Fredoka");
@@ -1619,13 +1634,16 @@ function updateBookBonus() {
     text("BOOK", bookBonus.x, bookBonus.y);
   }
 
+  // Check whether the player catches the book.
   if (isColliding(catcher, bookBonus)) {
     addPoints(10);
 
     bookBonusAnimation = true;
     bookBonusAnimationStartTime = millis();
+
     bookBonusAnimationX = bookBonus.x;
     bookBonusAnimationY = bookBonus.y;
+
     bookBonusMessage = random([
       "BOOK BONUS! +10",
       "A PAGE-TURNING BONUS! +10",
@@ -1634,17 +1652,24 @@ function updateBookBonus() {
     ]);
 
     bookBonus = null;
+
+    // Schedule the next book.
     nextBookDropTime = millis() + random(12000, 18000);
+
     return;
   }
 
+  // Books disappear when they reach the bottom.
+  // Missing a book does not cost a life.
   if (bookBonus.y - bookBonus.h / 2 > height) {
     bookBonus = null;
+
     nextBookDropTime = millis() + random(8000, 14000);
   }
 }
 
 
+/* BOOK BONUS ANIMATION */
 function drawBookBonusAnimation() {
   if (!bookBonusAnimation) {
     return;
