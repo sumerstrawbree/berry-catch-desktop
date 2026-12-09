@@ -27,7 +27,7 @@ let characterNames = [
 ];
 
 let characterFiles = [
-  "bully.png",
+  "Bully.png",
   "Mya.png",
   "SumerStrawbree.png",
   "EJJ.png",
