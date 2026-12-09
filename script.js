@@ -270,6 +270,56 @@ function draw() {
 }
 
 
+/* BACK BUTTON */
+function drawBackButton() {
+  fill("#c77b9b");
+  noStroke();
+  rect(15, 15, 72, 30, 9);
+
+  fill("white");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(13);
+  textAlign(CENTER, CENTER);
+  text("← BACK", 51, 30);
+}
+
+
+function isBackButtonVisible() {
+  return [
+    "characterSelect",
+    "difficultySelect",
+    "instructions",
+    "loading",
+    "preparation",
+    "paused",
+    "gameover"
+  ].includes(gameState);
+}
+
+
+function goBack() {
+  if (gameState === "characterSelect") {
+    gameState = "start";
+
+  } else if (gameState === "difficultySelect") {
+    gameState = "characterSelect";
+
+  } else if (gameState === "instructions") {
+    gameState = "difficultySelect";
+
+  } else if (gameState === "loading" || gameState === "preparation") {
+    gameState = "instructions";
+
+  } else if (gameState === "paused") {
+    resumeGame();
+
+  } else if (gameState === "gameover") {
+    gameState = "instructions";
+  }
+}
+
+
 /* DAY/NIGHT BACKGROUND SYSTEM */
 function updateBackgroundTransition() {
   let cycle = floor(score / 30);
@@ -379,6 +429,8 @@ function drawCharacterSelectScreen() {
   noStroke();
   rect(8, 15, 384, 370, 20);
 
+  drawBackButton();
+
   fill("#d93670");
   textFont("Fredoka");
   textStyle(BOLD);
@@ -406,12 +458,16 @@ function drawCharacterSelectScreen() {
 
     rect(cardX, cardY, cardWidth, cardHeight, 10);
 
-    if (characterImages[i]) {
-      image(
+    if (
+      characterImages[i] &&
+      characterImages[i].width > 0 &&
+      characterImages[i].height > 0
+    ) {
+      drawFittedImage(
         characterImages[i],
         cardX + cardWidth / 2,
         cardY + 72,
-        72,
+        62,
         86
       );
     } else {
@@ -469,6 +525,8 @@ function drawDifficultySelectScreen() {
   fill(255, 245, 250);
   noStroke();
   rect(25, 20, 350, 365, 20);
+
+  drawBackButton();
 
   fill("#d93670");
   textFont("Fredoka");
@@ -566,6 +624,8 @@ function drawInstructionsScreen() {
   noStroke();
   rect(22, 28, 356, 344, 20);
 
+  drawBackButton();
+
   fill("#d93670");
   textFont("Fredoka");
   textStyle(BOLD);
@@ -628,6 +688,8 @@ function applyDifficulty() {
 
 /* LOADING SCREEN */
 function drawLoadingScreen() {
+  drawBackButton();
+
   fill("#d93670");
   textFont("Fredoka");
   textStyle(BOLD);
@@ -661,6 +723,8 @@ function drawLoadingScreen() {
 
 /* PREPARATION SCREEN */
 function drawPreparationScreen() {
+  drawBackButton();
+
   moveCatcher();
   drawCatcher();
 
@@ -690,12 +754,36 @@ function drawPreparationScreen() {
 }
 
 
+/* FIT IMAGE WITHOUT DISTORTING IT */
+function drawFittedImage(img, x, y, maxWidth, maxHeight) {
+  if (!img || img.width <= 0 || img.height <= 0) {
+    return;
+  }
+
+  let scale = min(
+    maxWidth / img.width,
+    maxHeight / img.height
+  );
+
+  let displayWidth = img.width * scale;
+  let displayHeight = img.height * scale;
+
+  image(
+    img,
+    x,
+    y,
+    displayWidth,
+    displayHeight
+  );
+}
+
+
 /* DRAW SELECTED CHARACTER */
 function drawCatcher() {
   let selectedImage = characterImages[selectedCharacter];
 
   if (selectedImage) {
-    image(
+    drawFittedImage(
       selectedImage,
       catcher.x,
       catcher.y,
@@ -886,6 +974,8 @@ function drawPauseScreen() {
 
   fill(255, 245, 250);
   rect(45, 65, 310, 270, 20);
+
+  drawBackButton();
 
   fill("#d93670");
   textFont("Fredoka");
@@ -1214,6 +1304,8 @@ function drawGameOverScreen() {
   noStroke();
   rect(35, 45, 330, 315, 20);
 
+  drawBackButton();
+
   fill("#d93670");
   textFont("Fredoka");
   textStyle(BOLD);
@@ -1268,6 +1360,18 @@ function handlePointerPress(pointerX, pointerY) {
   }
 
   lastPointerActionTime = millis();
+
+  // BACK BUTTON
+  if (
+    isBackButtonVisible() &&
+    pointerX > 15 &&
+    pointerX < 87 &&
+    pointerY > 15 &&
+    pointerY < 45
+  ) {
+    goBack();
+    return;
+  }
 
   // HOME SCREEN
   if (gameState === "start") {
