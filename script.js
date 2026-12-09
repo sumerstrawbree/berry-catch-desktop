@@ -543,3 +543,953 @@ function drawDifficultySelectScreen() {
   textAlign(CENTER, CENTER);
   text("PLAY", width / 2, 364);
 }
+
+/* PRE-GAME INSTRUCTIONS */
+function drawInstructionsScreen() {
+  fill(255, 245, 250);
+  noStroke();
+  rect(22, 28, 356, 344, 20);
+
+  fill("#d93670");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(27);
+  text("How to Play", width / 2, 65);
+
+  fill("#754b5c");
+  textFont("Quicksand");
+  textStyle(BOLD);
+  textSize(15);
+  text("Goal: Catch as many fresh strawberries", width / 2, 108);
+  text("as you can before the time runs out!", width / 2, 130);
+
+  textAlign(LEFT, CENTER);
+  textSize(14);
+  fill("#35a85b");
+  text("🍓  Fresh strawberry: +1 point", 55, 178);
+
+  fill("#d94b59");
+  text("🍂  Rotten strawberry: Lose 1 life", 55, 211);
+
+  fill("#b477d1");
+  text("📚  Book cover: +10 bonus points!", 55, 244);
+
+  fill("#754b5c");
+  textFont("Quicksand");
+  textStyle(NORMAL);
+  textSize(12);
+  text("Books appear once in a while, so keep", 55, 277);
+  text("your eyes open for a surprise bonus!", 55, 294);
+
+  textAlign(CENTER, CENTER);
+  fill("#e85d8c");
+  rect(105, 320, 190, 40, 14);
+
+  fill("white");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(17);
+  text("LET'S PLAY!", width / 2, 340);
+}
+
+
+/* APPLY DIFFICULTY */
+function applyDifficulty() {
+  if (selectedDifficulty === "easy") {
+    strawberrySpeed = 3;
+    rottenSpeed = 3;
+
+  } else if (selectedDifficulty === "medium") {
+    strawberrySpeed = 4;
+    rottenSpeed = 4;
+
+  } else if (selectedDifficulty === "hard") {
+    strawberrySpeed = 5;
+    rottenSpeed = 5;
+  }
+}
+
+
+/* LOADING SCREEN */
+function drawLoadingScreen() {
+  fill("#d93670");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(30);
+  text("Getting Berry Ready...", width / 2, 175);
+
+  textFont("Quicksand");
+  textStyle(NORMAL);
+  textSize(17);
+  fill("#754b5c");
+  text("Loading your game!", width / 2, 215);
+
+  let elapsed = millis() - loadingStartTime;
+  let progress = constrain(elapsed / loadingDuration, 0, 1);
+
+  noFill();
+  stroke("#e9a5bc");
+  strokeWeight(10);
+  rect(85, 260, 230, 12, 10);
+
+  noStroke();
+  fill("#e85d8c");
+  rect(85, 260, 230 * progress, 12, 10);
+
+  if (elapsed >= loadingDuration) {
+    gameState = "preparation";
+    preparationStartTime = millis();
+  }
+}
+
+
+/* PREPARATION SCREEN */
+function drawPreparationScreen() {
+  moveCatcher();
+  drawCatcher();
+
+  let elapsed = millis() - preparationStartTime;
+  let countdown = ceil((preparationDuration - elapsed) / 1000);
+
+  fill("#d93670");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(27);
+  text("Get Ready!", width / 2, 100);
+
+  textFont("Quicksand");
+  textStyle(BOLD);
+  textSize(20);
+  fill("white");
+
+  if (countdown > 0) {
+    text(countdown, width / 2, 145);
+  }
+
+  if (elapsed >= preparationDuration) {
+    remainingTime = gameTimeLimit;
+    timerLastUpdate = millis();
+    gameState = "playing";
+  }
+}
+
+
+/* DRAW SELECTED CHARACTER */
+function drawCatcher() {
+  let selectedImage = characterImages[selectedCharacter];
+
+  if (selectedImage) {
+    image(
+      selectedImage,
+      catcher.x,
+      catcher.y,
+      catcher.w,
+      catcher.h
+    );
+  }
+}
+
+
+/* UPDATE GAME TIMER */
+function updateGameTimer() {
+  let currentTime = millis();
+  let elapsed = currentTime - timerLastUpdate;
+
+  timerLastUpdate = currentTime;
+
+  remainingTime -= elapsed / 1000;
+  remainingTime = max(0, remainingTime);
+
+  if (remainingTime <= 0) {
+    remainingTime = 0;
+    gameOverReason = "time";
+    gameState = "gameover";
+  }
+}
+
+
+/* TIMER DISPLAY */
+function drawGameTimer() {
+  let displayedTime = ceil(remainingTime);
+
+  let minutes = floor(displayedTime / 60);
+  let seconds = displayedTime % 60;
+
+  let formattedTime =
+    minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+
+  fill(255, 245, 250);
+  noStroke();
+  rect(175, 8, 75, 34, 10);
+
+  if (displayedTime <= 15) {
+    fill("#e53950");
+  } else {
+    fill("#d93670");
+  }
+
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(17);
+  textAlign(CENTER, CENTER);
+  text(formattedTime, 212, 25);
+}
+
+
+/* PAUSE BUTTON */
+function drawPauseButton() {
+  fill("#c77b9b");
+  noStroke();
+  rect(320, 8, 72, 34, 10);
+
+  fill("white");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(14);
+  text("PAUSE", 356, 25);
+}
+
+
+/* MAIN GAME */
+function playGame() {
+  updateGameTimer();
+
+  if (gameState !== "playing") {
+    return;
+  }
+
+  moveCatcher();
+
+  fallingObject.y += fallingObject.speed;
+  rottenStrawberry.y += rottenStrawberry.speed;
+
+  drawCatcher();
+
+  if (fallingObjectImg) {
+    image(
+      fallingObjectImg,
+      fallingObject.x,
+      fallingObject.y,
+      fallingObject.w,
+      fallingObject.h
+    );
+  }
+
+  if (rottenStrawberryImg) {
+    image(
+      rottenStrawberryImg,
+      rottenStrawberry.x,
+      rottenStrawberry.y,
+      rottenStrawberry.w,
+      rottenStrawberry.h
+    );
+  }
+
+  updateBookBonus();
+
+  if (isColliding(catcher, fallingObject)) {
+    addPoints(1);
+
+    comboStreak++;
+
+    plusOne = true;
+    plusOneX = fallingObject.x;
+    plusOneY = fallingObject.y;
+    animationStartTime = millis();
+
+    if (comboStreak % 5 === 0) {
+      addPoints(5);
+
+      comboBonus = true;
+      comboBonusStartTime = millis();
+      comboBonusX = fallingObject.x;
+      comboBonusY = fallingObject.y;
+
+      affirmation = random([
+        "You're doing amazing!",
+        "Keep shining!",
+        "You've got this!",
+        "You are berry special!",
+        "Believe in yourself!",
+        "Keep growing!"
+      ]);
+    }
+
+    resetFreshStrawberry();
+  }
+
+  if (isColliding(catcher, rottenStrawberry)) {
+    loseLife(rottenStrawberry.x, rottenStrawberry.y);
+
+    comboStreak = 0;
+
+    resetRottenStrawberry();
+  }
+
+  if (fallingObject.y - fallingObject.h / 2 > height) {
+    loseLife(fallingObject.x, height - 15);
+
+    comboStreak = 0;
+
+    resetFreshStrawberry();
+  }
+
+  if (rottenStrawberry.y - rottenStrawberry.h / 2 > height) {
+    resetRottenStrawberry();
+  }
+
+  drawScoreboard();
+  drawAnimations();
+  drawComboBonus();
+  drawBookBonusAnimation();
+
+  if (affirmation !== "") {
+    fill("white");
+    textFont("Fredoka");
+    textStyle(BOLD);
+    textSize(16);
+    textAlign(CENTER, CENTER);
+    text(affirmation, width / 2, 105);
+  }
+
+  drawGameTimer();
+  drawPauseButton();
+
+  if (lives <= 0) {
+    gameOverReason = "lives";
+    gameState = "gameover";
+  }
+}
+
+
+/* PAUSE MENU */
+function drawPauseScreen() {
+  fill(70, 30, 50, 150);
+  noStroke();
+  rect(0, 0, width, height);
+
+  fill(255, 245, 250);
+  rect(45, 65, 310, 270, 20);
+
+  fill("#d93670");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(35);
+  text("PAUSED", width / 2, 110);
+
+  fill("#754b5c");
+  textFont("Quicksand");
+  textStyle(NORMAL);
+  textSize(15);
+  text("Take a break!", width / 2, 150);
+
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(18);
+  fill("#d93670");
+  text("TIME LEFT: " + ceil(remainingTime) + "s", width / 2, 170);
+
+  fill("#e85d8c");
+  rect(105, 195, 190, 45);
+
+  fill("white");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(19);
+  text("RESUME", width / 2, 218);
+
+  fill("#c77b9b");
+  rect(105, 250, 190, 45);
+
+  fill("white");
+  textSize(19);
+  text("RESTART", width / 2, 273);
+
+  fill("#754b5c");
+  textFont("Quicksand");
+  textStyle(NORMAL);
+  textSize(12);
+  text("Press P to resume", width / 2, 315);
+}
+
+
+/* PAUSE AND RESUME CONTROLS */
+function keyPressed() {
+  if (key === "p" || key === "P") {
+    if (gameState === "playing") {
+      pauseGame();
+
+    } else if (gameState === "paused") {
+      resumeGame();
+    }
+  }
+}
+
+
+function pauseGame() {
+  if (gameState !== "playing") {
+    return;
+  }
+
+  pauseStartTime = millis();
+  gameState = "paused";
+}
+
+
+function resumeGame() {
+  if (gameState !== "paused") {
+    return;
+  }
+
+  let pausedDuration = millis() - pauseStartTime;
+
+  if (backgroundTransitioning) {
+    backgroundTransitionStart += pausedDuration;
+  }
+
+  animationStartTime += pausedDuration;
+  comboBonusStartTime += pausedDuration;
+  bookBonusAnimationStartTime += pausedDuration;
+
+  timerLastUpdate = millis();
+
+  gameState = "playing";
+}
+
+
+/* COMBO BONUS ANIMATION */
+function drawComboBonus() {
+  let elapsed = millis() - comboBonusStartTime;
+
+  if (comboBonus && elapsed < 1100) {
+    fill("#ffd700");
+    textFont("Fredoka");
+    textStyle(BOLD);
+    textSize(22);
+
+    text(
+      "+5 COMBO BONUS!",
+      comboBonusX,
+      comboBonusY - elapsed / 25
+    );
+
+  } else {
+    comboBonus = false;
+  }
+}
+
+
+/* PLAYER MOVEMENT */
+function moveCatcher() {
+  if (keyIsDown(LEFT_ARROW)) {
+    catcher.x -= catcher.speed;
+  }
+
+  if (keyIsDown(RIGHT_ARROW)) {
+    catcher.x += catcher.speed;
+  }
+
+  catcher.x = constrain(
+    catcher.x,
+    catcher.w / 2,
+    width - catcher.w / 2
+  );
+}
+
+/* COLLISION DETECTION */
+function isColliding(character, berry) {
+  let characterLeft = character.x - character.w / 2;
+  let characterRight = character.x + character.w / 2;
+  let characterTop = character.y - character.h / 2;
+  let characterBottom = character.y + character.h / 2;
+
+  let berryLeft = berry.x - berry.w / 2;
+  let berryRight = berry.x + berry.w / 2;
+  let berryTop = berry.y - berry.h / 2;
+  let berryBottom = berry.y + berry.h / 2;
+
+  return (
+    characterLeft < berryRight &&
+    characterRight > berryLeft &&
+    characterTop < berryBottom &&
+    characterBottom > berryTop
+  );
+}
+
+
+/* RANDOMIZED STRAWBERRY POSITION */
+function getSeparatedX(otherX, previousX) {
+  let newX;
+  let attempts = 0;
+
+  do {
+    newX = random(30, width - 30);
+    attempts++;
+
+  } while (
+    (
+      abs(newX - otherX) < minimumBerryDistance ||
+      (
+        previousX !== null &&
+        abs(newX - previousX) < 70
+      )
+    ) &&
+    attempts < 100
+  );
+
+  return newX;
+}
+
+
+function resetFreshStrawberry() {
+  let previousX = lastFreshX;
+
+  lastFreshX = fallingObject.x;
+
+  fallingObject.x = getSeparatedX(
+    rottenStrawberry.x,
+    previousX
+  );
+
+  fallingObject.y = -random(60, 260);
+
+  fallingObject.speed = random(
+    strawberrySpeed * 0.80,
+    strawberrySpeed * 1.25
+  );
+}
+
+
+function resetRottenStrawberry() {
+  let previousX = lastRottenX;
+
+  lastRottenX = rottenStrawberry.x;
+
+  rottenStrawberry.x = getSeparatedX(
+    fallingObject.x,
+    previousX
+  );
+
+  rottenStrawberry.y = -random(180, 500);
+
+  rottenStrawberry.speed = random(
+    rottenSpeed * 0.80,
+    rottenSpeed * 1.25
+  );
+}
+
+
+/* LIFE SYSTEM */
+function loseLife(x, y) {
+  lives--;
+
+  minusOne = true;
+  minusOneX = x;
+  minusOneY = y;
+
+  animationStartTime = millis();
+}
+
+
+/* SCOREBOARD */
+function drawScoreboard() {
+  fill("white");
+  noStroke();
+  rect(8, 8, 145, 68, 10);
+
+  fill("#d93670");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(14);
+  textAlign(LEFT, CENTER);
+
+  text("Score: " + score, 17, 22);
+  text("Lives: " + lives, 17, 41);
+
+  let comboProgress = comboStreak % 5;
+  let catchesUntilBonus = 5 - comboProgress;
+
+  textSize(12);
+
+  if (comboStreak > 0) {
+    text(
+      "Combo: " + comboStreak + " | Next bonus: " + catchesUntilBonus,
+      17,
+      61
+    );
+  } else {
+    text("Combo: 0 | Next bonus: 5", 17, 61);
+  }
+
+  textAlign(CENTER, CENTER);
+}
+
+
+/* +1 AND -1 ANIMATIONS */
+function drawAnimations() {
+  let elapsed = millis() - animationStartTime;
+
+  if (plusOne && elapsed < 900) {
+    fill("#35a85b");
+    textFont("Fredoka");
+    textStyle(BOLD);
+    textSize(24);
+    text("+1", plusOneX, plusOneY - elapsed / 30);
+
+  } else {
+    plusOne = false;
+  }
+
+  if (minusOne && elapsed < 900) {
+    fill("#e53950");
+    textFont("Fredoka");
+    textStyle(BOLD);
+    textSize(24);
+    text("-1", minusOneX, minusOneY - elapsed / 30);
+
+  } else {
+    minusOne = false;
+  }
+}
+
+
+/* GAME OVER SCREEN */
+function drawGameOverScreen() {
+  fill(255, 245, 250);
+  noStroke();
+  rect(35, 45, 330, 315, 20);
+
+  fill("#d93670");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(35);
+  text("Game Over!", width / 2, 88);
+
+  textFont("Quicksand");
+  textStyle(BOLD);
+  textSize(21);
+  fill("#754b5c");
+  text("Final Score: " + score, width / 2, 137);
+
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(18);
+  fill("#d93670");
+  text("PERSONAL BEST: " + highScore, width / 2, 175);
+
+  textFont("Quicksand");
+  textStyle(NORMAL);
+  textSize(15);
+  fill("#754b5c");
+
+  if (gameOverReason === "time") {
+    text("Time's up!", width / 2, 205);
+  } else {
+    text("You used all your lives!", width / 2, 205);
+  }
+
+  fill("#e85d8c");
+  rect(105, 230, 190, 42, 15);
+
+  fill("white");
+  textFont("Fredoka");
+  textStyle(BOLD);
+  textSize(18);
+  text("TRY AGAIN", width / 2, 251);
+
+  fill("#c77b9b");
+  rect(75, 285, 250, 42, 15);
+
+  fill("white");
+  textSize(17);
+  text("CHANGE CHARACTER", width / 2, 306);
+}
+
+
+/* SHARED MOUSE AND TOUCH CONTROLS */
+function handlePointerPress(pointerX, pointerY) {
+  // Prevent accidental duplicate input.
+  if (millis() - lastPointerActionTime < 250) {
+    return;
+  }
+
+  lastPointerActionTime = millis();
+
+  // HOME SCREEN
+  if (gameState === "start") {
+    if (
+      pointerX > 115 &&
+      pointerX < 285 &&
+      pointerY > 305 &&
+      pointerY < 348
+    ) {
+      gameState = "characterSelect";
+    }
+  }
+
+  // CHARACTER SELECTION
+  else if (gameState === "characterSelect") {
+    let cardY = 105;
+
+    for (let i = 0; i < characterImages.length; i++) {
+      let cardX = 11 + i * 77;
+
+      if (
+        pointerX > cardX &&
+        pointerX < cardX + 70 &&
+        pointerY > cardY &&
+        pointerY < cardY + 195
+      ) {
+        selectedCharacter = i;
+      }
+    }
+
+    if (
+      pointerX > 115 &&
+      pointerX < 285 &&
+      pointerY > 325 &&
+      pointerY < 368
+    ) {
+      gameState = "difficultySelect";
+    }
+  }
+
+  // DIFFICULTY SELECTION
+  else if (gameState === "difficultySelect") {
+    if (pointerX > 65 && pointerX < 335) {
+      if (pointerY > 115 && pointerY < 175) {
+        selectedDifficulty = "easy";
+
+      } else if (pointerY > 190 && pointerY < 250) {
+        selectedDifficulty = "medium";
+
+      } else if (pointerY > 265 && pointerY < 325) {
+        selectedDifficulty = "hard";
+      }
+    }
+
+    if (
+      pointerX > 115 &&
+      pointerX < 285 &&
+      pointerY > 345 &&
+      pointerY < 383
+    ) {
+      gameState = "instructions";
+    }
+  }
+
+  // PRE-GAME INSTRUCTIONS
+  else if (gameState === "instructions") {
+    if (
+      pointerX > 105 &&
+      pointerX < 295 &&
+      pointerY > 320 &&
+      pointerY < 360
+    ) {
+      startGame();
+    }
+  }
+
+  // GAMEPLAY PAUSE BUTTON
+  else if (gameState === "playing") {
+    if (
+      pointerX > 320 &&
+      pointerX < 392 &&
+      pointerY > 8 &&
+      pointerY < 42
+    ) {
+      pauseGame();
+    }
+  }
+
+  // PAUSE MENU BUTTONS
+  else if (gameState === "paused") {
+    if (
+      pointerX > 105 &&
+      pointerX < 295 &&
+      pointerY > 195 &&
+      pointerY < 240
+    ) {
+      resumeGame();
+
+    } else if (
+      pointerX > 105 &&
+      pointerX < 295 &&
+      pointerY > 250 &&
+      pointerY < 295
+    ) {
+      restartGame();
+    }
+  }
+
+  // GAME OVER BUTTONS
+  else if (gameState === "gameover") {
+    if (
+      pointerX > 105 &&
+      pointerX < 295 &&
+      pointerY > 230 &&
+      pointerY < 272
+    ) {
+      restartGame();
+
+    } else if (
+      pointerX > 75 &&
+      pointerX < 325 &&
+      pointerY > 285 &&
+      pointerY < 327
+    ) {
+      gameState = "characterSelect";
+    }
+  }
+}
+
+
+/* DESKTOP MOUSE INPUT */
+function mousePressed() {
+  handlePointerPress(mouseX, mouseY);
+  return false;
+}
+
+
+/* START GAME */
+function startGame() {
+  score = 0;
+  lives = 5;
+  affirmation = "";
+
+  plusOne = false;
+  minusOne = false;
+  comboBonus = false;
+  bookBonus = null;
+  bookBonusAnimation = false;
+  bookBonusMessage = "";
+  nextBookDropTime = millis() + random(8000, 14000);
+
+  comboStreak = 0;
+
+  remainingTime = gameTimeLimit;
+  timerLastUpdate = 0;
+
+  gameOverReason = "lives";
+
+  applyDifficulty();
+
+  currentBackgroundMode = "day";
+  targetBackgroundMode = "day";
+  backgroundTransitioning = false;
+
+  lastFreshX = null;
+  lastRottenX = null;
+
+  resetFreshStrawberry();
+  resetRottenStrawberry();
+
+  catcher.x = width / 2;
+
+  gameState = "loading";
+  loadingStartTime = millis();
+}
+
+
+/* RESTART GAME */
+function restartGame() {
+  startGame();
+}
+
+
+/* BOOK COVER BONUS DROP */
+function updateBookBonus() {
+  if (bookBonus === null) {
+    if (millis() >= nextBookDropTime) {
+      let coverIndex = floor(random(bookCoverImages.length));
+
+      bookBonus = {
+        x: random(38, width - 38),
+        y: -55,
+        w: 54,
+        h: 66,
+        speed: random(2.5, 3.5),
+        image: bookCoverImages[coverIndex],
+        title: ["Black, Brown and Beautiful", "Glow Up",
+                "My Career Glow Up", "I Am an Olympian"][coverIndex]
+      };
+    }
+    return;
+  }
+
+  bookBonus.y += bookBonus.speed;
+
+  if (bookBonus.image) {
+    image(
+      bookBonus.image,
+      bookBonus.x,
+      bookBonus.y,
+      bookBonus.w,
+      bookBonus.h
+    );
+  } else {
+    fill("#f7c9dc");
+    stroke("#d93670");
+    strokeWeight(2);
+    rect(
+      bookBonus.x - bookBonus.w / 2,
+      bookBonus.y - bookBonus.h / 2,
+      bookBonus.w,
+      bookBonus.h,
+      5
+    );
+    noStroke();
+    fill("#754b5c");
+    textFont("Fredoka");
+    textStyle(BOLD);
+    textSize(8);
+    text("BOOK", bookBonus.x, bookBonus.y);
+  }
+
+  if (isColliding(catcher, bookBonus)) {
+    addPoints(10);
+
+    bookBonusAnimation = true;
+    bookBonusAnimationStartTime = millis();
+    bookBonusAnimationX = bookBonus.x;
+    bookBonusAnimationY = bookBonus.y;
+    bookBonusMessage = random([
+      "BOOK BONUS! +10",
+      "A PAGE-TURNING BONUS! +10",
+      "KNOWLEDGE IS POWER! +10",
+      "GLOW UP BONUS! +10"
+    ]);
+
+    bookBonus = null;
+    nextBookDropTime = millis() + random(12000, 18000);
+    return;
+  }
+
+  if (bookBonus.y - bookBonus.h / 2 > height) {
+    bookBonus = null;
+    nextBookDropTime = millis() + random(8000, 14000);
+  }
+}
+
+
+function drawBookBonusAnimation() {
+  if (!bookBonusAnimation) {
+    return;
+  }
+
+  let elapsed = millis() - bookBonusAnimationStartTime;
+
+  if (elapsed < 1100) {
+    fill("#a64ac9");
+    textFont("Fredoka");
+    textStyle(BOLD);
+    textSize(18);
+    text(
+      bookBonusMessage,
+      bookBonusAnimationX,
+      bookBonusAnimationY - elapsed / 24
+    );
+  } else {
+    bookBonusAnimation = false;
+  }
+}
