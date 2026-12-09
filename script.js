@@ -9,10 +9,15 @@ let rottenStrawberryImg;
 // BOOK COVER BONUS ASSETS
 let bookCoverImages = [];
 let bookCoverFiles = ["BBB.png", "GU.png", "MCGU.png", "OLY.png"];
+
 let bookBonus = null;
-let nextBookDropTime = 0;
 let booksDroppedThisRound = 0;
-let maximumBookDrops = 4;
+let maximumBookDrops = 2;
+
+// Randomized book cover selection and drop schedule
+let randomizedBookCoverIndexes = [];
+let bookDropSchedule = [];
+let gameStartTime = 0;
 
 let bookBonusAnimation = false;
 let bookBonusAnimationStartTime = 0;
@@ -143,14 +148,18 @@ function loadGameAssets() {
 }
 
 
+/* PRELOAD ALL GAME ASSETS */
+function preload() {
+  loadGameAssets();
+}
+
+
 /* SETUP */
 function setup() {
   gameCanvas = createCanvas(400, 400);
 
   gameCanvas.elt.setAttribute("tabindex", "0");
   gameCanvas.elt.focus();
-
-  loadGameAssets();
 
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
@@ -661,7 +670,7 @@ function drawInstructionsScreen() {
   textFont("Quicksand");
   textStyle(NORMAL);
   textSize(12);
-  text("At least 2 books can appear each round!", 55, 277);
+  text("Two rare book bonuses appear each round!", 55, 277);
   text("Catch them for extra bonus points!", 55, 294);
 
   textAlign(CENTER, CENTER);
@@ -757,11 +766,23 @@ function drawPreparationScreen() {
     remainingTime = gameTimeLimit;
     timerLastUpdate = millis();
 
-    // Start gameplay and immediately create the first book.
-    booksDroppedThisRound = 0;
-    nextBookDropTime = millis() + 10000;
+    // Start the 90-second gameplay timer.
+    gameStartTime = millis();
 
-    spawnBookBonus();
+    // Exactly two book drops are scheduled for this round.
+    // The first appears between 18 and 35 seconds.
+    // The second appears between 55 and 75 seconds.
+    bookDropSchedule = [
+      random(18000, 35000),
+      random(55000, 75000)
+    ];
+
+    // Randomize the two book covers for this round.
+    // The two selected covers will be different.
+    randomizedBookCoverIndexes = shuffle([0, 1, 2, 3]);
+
+    booksDroppedThisRound = 0;
+    bookBonus = null;
 
     gameState = "playing";
   }
@@ -907,7 +928,7 @@ function playGame() {
     );
   }
 
-  // Draw and update book bonus objects.
+  // Draw and update the two rare book bonuses.
   updateBookBonus();
 
   if (isColliding(catcher, fallingObject)) {
@@ -1103,9 +1124,9 @@ function resumeGame() {
   comboBonusStartTime += pausedDuration;
   bookBonusAnimationStartTime += pausedDuration;
 
-  // Keep the next book's scheduled time paused too.
-  if (nextBookDropTime > 0) {
-    nextBookDropTime += pausedDuration;
+  // Keep the book schedule paused too.
+  if (gameStartTime > 0) {
+    gameStartTime += pausedDuration;
   }
 
   timerLastUpdate = millis();
@@ -1552,8 +1573,11 @@ function startGame() {
   bookBonusMessage = "";
 
   booksDroppedThisRound = 0;
-  maximumBookDrops = 4;
-  nextBookDropTime = 0;
+  maximumBookDrops = 2;
+
+  bookDropSchedule = [];
+  randomizedBookCoverIndexes = [];
+  gameStartTime = 0;
 
   comboStreak = 0;
 
@@ -1600,15 +1624,18 @@ function spawnBookBonus() {
     return;
   }
 
-  let coverIndex = floor(random(bookCoverFiles.length));
+  let coverIndex =
+    randomizedBookCoverIndexes[booksDroppedThisRound];
+
+  let selectedImage = bookCoverImages[coverIndex];
 
   bookBonus = {
-    x: random(45, width - 45),
-    y: 45,
-    w: 62,
-    h: 78,
-    speed: random(2.2, 2.8),
-    image: bookCoverImages[coverIndex],
+    x: random(50, width - 50),
+    y: -45,
+    w: 72,
+    h: 90,
+    speed: random(2.0, 2.5),
+    image: selectedImage,
     title: [
       "Black, Brown and Beautiful",
       "Glow Up",
@@ -1620,24 +1647,36 @@ function spawnBookBonus() {
   booksDroppedThisRound++;
 
   console.log(
-    "Book spawned. Total books this round: " +
+    "Book spawned: " +
+    bookBonus.title +
+    ". Total books this round: " +
     booksDroppedThisRound
   );
+
+  if (
+    !selectedImage ||
+    selectedImage.width <= 0 ||
+    selectedImage.height <= 0
+  ) {
+    console.warn(
+      "The book cover image did not load: " +
+      bookCoverFiles[coverIndex]
+    );
+  }
 }
 
 
 /* BOOK COVER BONUS DROP */
 function updateBookBonus() {
-  // Spawn the next book when its scheduled time arrives.
+  let elapsedGameTime = millis() - gameStartTime;
+
+  // Spawn a book only when its randomized time arrives.
   if (
     bookBonus === null &&
     booksDroppedThisRound < maximumBookDrops &&
-    millis() >= nextBookDropTime
+    elapsedGameTime >= bookDropSchedule[booksDroppedThisRound]
   ) {
     spawnBookBonus();
-
-    // Schedule another book 12 seconds after this spawn.
-    nextBookDropTime = millis() + 12000;
   }
 
   if (bookBonus === null) {
@@ -1647,23 +1686,7 @@ function updateBookBonus() {
   // Move the book downward.
   bookBonus.y += bookBonus.speed;
 
-  // Draw a visible book base.
-  push();
-
-  rectMode(CENTER);
-  fill("#f7c9dc");
-  stroke("#d93670");
-  strokeWeight(2);
-
-  rect(
-    bookBonus.x,
-    bookBonus.y,
-    bookBonus.w,
-    bookBonus.h,
-    5
-  );
-
-  // Draw the real book cover when its image is available.
+  // Draw the actual PNG cover without a rectangle behind it.
   if (
     bookBonus.image &&
     bookBonus.image.width > 0 &&
@@ -1673,20 +1696,36 @@ function updateBookBonus() {
       bookBonus.image,
       bookBonus.x,
       bookBonus.y,
-      bookBonus.w - 4,
-      bookBonus.h - 4
+      bookBonus.w,
+      bookBonus.h
     );
 
   } else {
+    // Visible fallback only if the PNG could not load.
+    push();
+
+    rectMode(CENTER);
+    fill("#f7c9dc");
+    stroke("#d93670");
+    strokeWeight(2);
+
+    rect(
+      bookBonus.x,
+      bookBonus.y,
+      bookBonus.w,
+      bookBonus.h,
+      5
+    );
+
     noStroke();
     fill("#754b5c");
     textFont("Fredoka");
     textStyle(BOLD);
     textSize(12);
     text("BOOK", bookBonus.x, bookBonus.y);
-  }
 
-  pop();
+    pop();
+  }
 
   // Catching a book awards 10 points.
   if (isColliding(catcher, bookBonus)) {
