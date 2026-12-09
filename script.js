@@ -1,3 +1,4 @@
+
 /* VARIABLES */
 let backgroundImg;
 let dayBackgroundImg;
@@ -93,6 +94,11 @@ let backgroundTransitionStart = 0;
 let backgroundTransitionDuration = 2000;
 let backgroundTransitioning = false;
 
+// DESKTOP KEYBOARD CONTROLS
+let gameCanvas;
+let movingLeft = false;
+let movingRight = false;
+
 // PREVENT DOUBLE INPUT FROM MOUSE
 let lastPointerActionTime = 0;
 
@@ -110,9 +116,8 @@ function loadGameImage(path) {
   );
 }
 
+
 function loadGameAssets() {
-  // Load assets after the canvas is created. This keeps the home screen
-  // available even if an image is missing or takes a long time to load.
   backgroundImg = loadGameImage("assets/background.png");
 
   dayBackgroundImg = loadGameImage("assets/Day.png");
@@ -133,7 +138,12 @@ function loadGameAssets() {
 
 /* SETUP */
 function setup() {
-  createCanvas(400, 400);
+  gameCanvas = createCanvas(400, 400);
+
+  // Make the game canvas keyboard accessible and focus it.
+  gameCanvas.elt.setAttribute("tabindex", "0");
+  gameCanvas.elt.focus();
+
   loadGameAssets();
 
   textAlign(CENTER, CENTER);
@@ -376,7 +386,6 @@ function drawCharacterSelectScreen() {
   textSize(25);
   text("Choose Your Character", width / 2, 52);
 
-  // Five cards fit evenly across the 400px game canvas.
   let cardWidth = 70;
   let cardHeight = 195;
   let cardY = 105;
@@ -406,6 +415,13 @@ function drawCharacterSelectScreen() {
         62,
         86
       );
+    } else {
+      noStroke();
+      fill("#f3b5ca");
+      textFont("Quicksand");
+      textStyle(BOLD);
+      textSize(9);
+      text("Loading...", cardX + cardWidth / 2, cardY + 72);
     }
 
     noStroke();
@@ -543,6 +559,7 @@ function drawDifficultySelectScreen() {
   textAlign(CENTER, CENTER);
   text("PLAY", width / 2, 364);
 }
+
 
 /* PRE-GAME INSTRUCTIONS */
 function drawInstructionsScreen() {
@@ -913,8 +930,21 @@ function drawPauseScreen() {
 }
 
 
-/* PAUSE AND RESUME CONTROLS */
+/* KEYBOARD CONTROLS */
 function keyPressed() {
+  // Move left.
+  if (keyCode === LEFT_ARROW) {
+    movingLeft = true;
+    return false;
+  }
+
+  // Move right.
+  if (keyCode === RIGHT_ARROW) {
+    movingRight = true;
+    return false;
+  }
+
+  // Pause or resume with P.
   if (key === "p" || key === "P") {
     if (gameState === "playing") {
       pauseGame();
@@ -926,10 +956,27 @@ function keyPressed() {
 }
 
 
+function keyReleased() {
+  if (keyCode === LEFT_ARROW) {
+    movingLeft = false;
+    return false;
+  }
+
+  if (keyCode === RIGHT_ARROW) {
+    movingRight = false;
+    return false;
+  }
+}
+
+
+/* PAUSE AND RESUME */
 function pauseGame() {
   if (gameState !== "playing") {
     return;
   }
+
+  movingLeft = false;
+  movingRight = false;
 
   pauseStartTime = millis();
   gameState = "paused";
@@ -953,7 +1000,36 @@ function resumeGame() {
 
   timerLastUpdate = millis();
 
+  movingLeft = false;
+  movingRight = false;
+
   gameState = "playing";
+
+  if (gameCanvas && gameCanvas.elt) {
+    gameCanvas.elt.focus();
+  }
+}
+
+
+/* PLAYER MOVEMENT */
+function moveCatcher() {
+  if (!catcher) {
+    return;
+  }
+
+  if (movingLeft) {
+    catcher.x -= catcher.speed;
+  }
+
+  if (movingRight) {
+    catcher.x += catcher.speed;
+  }
+
+  catcher.x = constrain(
+    catcher.x,
+    catcher.w / 2,
+    width - catcher.w / 2
+  );
 }
 
 
@@ -978,23 +1054,6 @@ function drawComboBonus() {
   }
 }
 
-
-/* PLAYER MOVEMENT */
-function moveCatcher() {
-  if (keyIsDown(LEFT_ARROW)) {
-    catcher.x -= catcher.speed;
-  }
-
-  if (keyIsDown(RIGHT_ARROW)) {
-    catcher.x += catcher.speed;
-  }
-
-  catcher.x = constrain(
-    catcher.x,
-    catcher.w / 2,
-    width - catcher.w / 2
-  );
-}
 
 /* COLLISION DETECTION */
 function isColliding(character, berry) {
@@ -1208,7 +1267,6 @@ function drawGameOverScreen() {
 
 /* SHARED MOUSE AND TOUCH CONTROLS */
 function handlePointerPress(pointerX, pointerY) {
-  // Prevent accidental duplicate input.
   if (millis() - lastPointerActionTime < 250) {
     return;
   }
@@ -1346,6 +1404,11 @@ function handlePointerPress(pointerX, pointerY) {
 
 /* DESKTOP MOUSE INPUT */
 function mousePressed() {
+  // Clicking the canvas gives it keyboard focus.
+  if (gameCanvas && gameCanvas.elt) {
+    gameCanvas.elt.focus();
+  }
+
   handlePointerPress(mouseX, mouseY);
   return false;
 }
@@ -1372,6 +1435,9 @@ function startGame() {
 
   gameOverReason = "lives";
 
+  movingLeft = false;
+  movingRight = false;
+
   applyDifficulty();
 
   currentBackgroundMode = "day";
@@ -1388,6 +1454,10 @@ function startGame() {
 
   gameState = "loading";
   loadingStartTime = millis();
+
+  if (gameCanvas && gameCanvas.elt) {
+    gameCanvas.elt.focus();
+  }
 }
 
 
@@ -1410,8 +1480,12 @@ function updateBookBonus() {
         h: 66,
         speed: random(2.5, 3.5),
         image: bookCoverImages[coverIndex],
-        title: ["Black, Brown and Beautiful", "Glow Up",
-                "My Career Glow Up", "I Am an Olympian"][coverIndex]
+        title: [
+          "Black, Brown and Beautiful",
+          "Glow Up",
+          "My Career Glow Up",
+          "I Am an Olympian"
+        ][coverIndex]
       };
     }
     return;
