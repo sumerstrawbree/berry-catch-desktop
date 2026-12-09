@@ -1,3 +1,4 @@
+
 /* VARIABLES */
 let backgroundImg;
 let dayBackgroundImg;
@@ -10,17 +11,14 @@ let bookCoverImages = [];
 let bookCoverFiles = ["BBB.png", "GU.png", "MCGU.png", "OLY.png"];
 let bookBonus = null;
 let nextBookDropTime = 0;
-let gameStartTime = 0;
+let booksDroppedThisRound = 0;
+let maximumBookDrops = 4;
 
 let bookBonusAnimation = false;
 let bookBonusAnimationStartTime = 0;
 let bookBonusAnimationX = 0;
 let bookBonusAnimationY = 0;
 let bookBonusMessage = "";
-
-// BOOK DROP LIMITS
-let booksDroppedThisRound = 0;
-let maximumBookDrops = 4;
 
 let characterImages = [];
 
@@ -41,7 +39,7 @@ let characterFiles = [
 ];
 
 let selectedCharacter = 2;
-let selectedDifficulty = "medium";
+let selectedDifficulty = "easy";
 
 let catcher;
 let fallingObject;
@@ -759,11 +757,11 @@ function drawPreparationScreen() {
     remainingTime = gameTimeLimit;
     timerLastUpdate = millis();
 
-    // Start the gameplay clock.
-    gameStartTime = millis();
+    // Start gameplay and immediately create the first book.
+    booksDroppedThisRound = 0;
+    nextBookDropTime = millis() + 10000;
 
-    // First book appears 2 seconds into gameplay.
-    nextBookDropTime = gameStartTime + 2000;
+    spawnBookBonus();
 
     gameState = "playing";
   }
@@ -909,7 +907,7 @@ function playGame() {
     );
   }
 
-  // Update and draw the book bonus.
+  // Draw and update book bonus objects.
   updateBookBonus();
 
   if (isColliding(catcher, fallingObject)) {
@@ -1109,9 +1107,6 @@ function resumeGame() {
   if (nextBookDropTime > 0) {
     nextBookDropTime += pausedDuration;
   }
-
-  // Keep the gameplay start time aligned with the pause.
-  gameStartTime += pausedDuration;
 
   timerLastUpdate = millis();
 
@@ -1556,11 +1551,9 @@ function startGame() {
   bookBonusAnimation = false;
   bookBonusMessage = "";
 
-  // Reset book drops for each new round.
   booksDroppedThisRound = 0;
   maximumBookDrops = 4;
   nextBookDropTime = 0;
-  gameStartTime = 0;
 
   comboStreak = 0;
 
@@ -1601,50 +1594,60 @@ function restartGame() {
 }
 
 
-/* BOOK COVER BONUS DROP */
-function updateBookBonus() {
-  // Spawn a book if there is no active book and its scheduled
-  // drop time has arrived.
-  if (bookBonus === null) {
-    if (booksDroppedThisRound >= maximumBookDrops) {
-      return;
-    }
-
-    if (millis() >= nextBookDropTime) {
-      let coverIndex = floor(random(bookCoverFiles.length));
-
-      bookBonus = {
-        x: random(45, width - 45),
-        y: -50,
-        w: 62,
-        h: 78,
-        speed: random(2.2, 2.8),
-        image: bookCoverImages[coverIndex],
-
-        title: [
-          "Black, Brown and Beautiful",
-          "Glow Up",
-          "My Career Glow Up",
-          "I Am an Olympian"
-        ][coverIndex]
-      };
-
-      booksDroppedThisRound++;
-
-      // Schedule the next book independently of whether
-      // the current book is caught or missed.
-      nextBookDropTime = millis() + 12000;
-    } else {
-      return;
-    }
+/* CREATE A BOOK */
+function spawnBookBonus() {
+  if (booksDroppedThisRound >= maximumBookDrops) {
+    return;
   }
 
-  // Move the active book down the screen.
+  let coverIndex = floor(random(bookCoverFiles.length));
+
+  bookBonus = {
+    x: random(45, width - 45),
+    y: 45,
+    w: 62,
+    h: 78,
+    speed: random(2.2, 2.8),
+    image: bookCoverImages[coverIndex],
+    title: [
+      "Black, Brown and Beautiful",
+      "Glow Up",
+      "My Career Glow Up",
+      "I Am an Olympian"
+    ][coverIndex]
+  };
+
+  booksDroppedThisRound++;
+
+  console.log(
+    "Book spawned. Total books this round: " +
+    booksDroppedThisRound
+  );
+}
+
+
+/* BOOK COVER BONUS DROP */
+function updateBookBonus() {
+  // Spawn the next book when its scheduled time arrives.
+  if (
+    bookBonus === null &&
+    booksDroppedThisRound < maximumBookDrops &&
+    millis() >= nextBookDropTime
+  ) {
+    spawnBookBonus();
+
+    // Schedule another book 12 seconds after this spawn.
+    nextBookDropTime = millis() + 12000;
+  }
+
+  if (bookBonus === null) {
+    return;
+  }
+
+  // Move the book downward.
   bookBonus.y += bookBonus.speed;
 
-  // Always draw a pink book base first.
-  // This ensures something visible appears even if
-  // the PNG image fails to load.
+  // Draw a visible book base.
   push();
 
   rectMode(CENTER);
@@ -1660,7 +1663,7 @@ function updateBookBonus() {
     5
   );
 
-  // Draw the actual book cover over the pink base.
+  // Draw the real book cover when its image is available.
   if (
     bookBonus.image &&
     bookBonus.image.width > 0 &&
@@ -1685,7 +1688,7 @@ function updateBookBonus() {
 
   pop();
 
-  // Check whether the player catches the book.
+  // Catching a book awards 10 points.
   if (isColliding(catcher, bookBonus)) {
     addPoints(10);
 
@@ -1706,8 +1709,7 @@ function updateBookBonus() {
     return;
   }
 
-  // Remove the book after it falls offscreen.
-  // Missing a book does not cost a life.
+  // Remove books that fall offscreen.
   if (bookBonus.y - bookBonus.h / 2 > height) {
     bookBonus = null;
   }
