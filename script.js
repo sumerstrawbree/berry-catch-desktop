@@ -140,7 +140,6 @@ function loadGameAssets() {
 function setup() {
   gameCanvas = createCanvas(400, 400);
 
-  // Make the game canvas keyboard accessible and focus it.
   gameCanvas.elt.setAttribute("tabindex", "0");
   gameCanvas.elt.focus();
 
@@ -412,7 +411,7 @@ function drawCharacterSelectScreen() {
         characterImages[i],
         cardX + cardWidth / 2,
         cardY + 72,
-        62,
+        72,
         86
       );
     } else {
@@ -700,7 +699,7 @@ function drawCatcher() {
       selectedImage,
       catcher.x,
       catcher.y,
-      catcher.w,
+      115,
       catcher.h
     );
   }
@@ -932,19 +931,16 @@ function drawPauseScreen() {
 
 /* KEYBOARD CONTROLS */
 function keyPressed() {
-  // Move left.
   if (keyCode === LEFT_ARROW) {
     movingLeft = true;
     return false;
   }
 
-  // Move right.
   if (keyCode === RIGHT_ARROW) {
     movingRight = true;
     return false;
   }
 
-  // Pause or resume with P.
   if (key === "p" || key === "P") {
     if (gameState === "playing") {
       pauseGame();
@@ -1404,7 +1400,6 @@ function handlePointerPress(pointerX, pointerY) {
 
 /* DESKTOP MOUSE INPUT */
 function mousePressed() {
-  // Clicking the canvas gives it keyboard focus.
   if (gameCanvas && gameCanvas.elt) {
     gameCanvas.elt.focus();
   }
